@@ -3,7 +3,7 @@ export interface Order {
   image: string
   date: string
   time: string
-  status: "Em Produção" | "Aguardando" | "Finalizado" | "Agendado"
+  status: "Em Produção" | "Aguardando" | "Finalizado" | "Agendado" | "Saiu para Entrega" | "Esperando Retirada"
   itemCount: number
   customerName?: string
   scheduledDate?: string
@@ -22,8 +22,10 @@ interface Props extends Order {
 const statusColors: Record<Order["status"], string> = {
   "Em Produção": "bg-green-600",
   "Aguardando": "bg-amber-800",
-  "Finalizado": "bg-yellow-700",
+  "Finalizado": "bg-red-700",
   "Agendado": "bg-purple-600",
+  "Saiu para Entrega": "bg-yellow-600",
+  "Esperando Retirada": "bg-lime-600",
 }
 
 export function OrderCard({ id, image, date, time, status, size = "small", itemCount }: Props) {

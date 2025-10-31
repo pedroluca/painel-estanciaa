@@ -13,118 +13,81 @@ export function useOrders(customDate?: string) {
     const fetchOrders = async () => {
       setLoading(true)
       try {
-        // 🧭 define data de filtro
-        let targetDate: string
-        console.log("🗓️ Data customizada:", customDate)
-        if (customDate) {
-          const [y, m, d] = customDate.split("-").map(Number)
-          targetDate = new Date(y, m - 1, d).toLocaleDateString("pt-BR")
-        } else {
-          targetDate = new Date().toLocaleDateString("pt-BR")
-        }
+        console.log("🕒 Buscando pedidos modificados nas últimas 8 horas...")
 
-        // 📆 intervalo de 7 dias
-        const today = new Date()
-        const weekAgo = new Date(today)
-        weekAgo.setDate(today.getDate() - 7)
+        const url = `${import.meta.env.VITE_CARDAPIO_API}/api/partner/v1/orders`
 
-        const formatDate = (d: Date) => d.toISOString().split("T")[0]
-        const start_date = formatDate(weekAgo)
-        const end_date = formatDate(today)
+        const res = await fetch(url, {
+          headers: { "X-API-KEY": import.meta.env.VITE_CARDAPIO_TOKEN! },
+        })
 
-        const perPage = 100
-        const allOrders: OrderSummary[] = []
-        let page = 1
+        if (!res.ok) throw new Error(`Erro ${res.status}`)
 
-        console.log(`🗓️ Buscando pedidos de ${start_date} até ${end_date}`)
+        const data = await res.json()
+        const allOrders: OrderSummary[] = data || []
 
-        while (true) {
-          const url =
-            `${import.meta.env.VITE_CARDAPIO_API}/api/partner/v1/orders/history` +
-            `?start_date=${start_date}&end_date=${end_date}&page=${page}&per_page=${perPage}`
+        console.log(`📦 Recebidos ${allOrders.length} pedidos modificados`)
 
-          console.log("🔄 Buscando página", page)
+        // 🔥 Mantém apenas os que não estão finalizados nem cancelados
+        const activeOrders = allOrders.filter(
+          (o) => o.status !== "closed" && o.status !== "canceled"
+        )
 
-          const res = await fetch(url, {
-            headers: { "X-API-KEY": import.meta.env.VITE_CARDAPIO_TOKEN! },
-          })
-
-          if (!res.ok) throw new Error(`Erro ${res.status}`)
-          const data = await res.json()
-
-          console.log("📦 Dados brutos da página:", data)
-          const pageOrders: OrderSummary[] = (data.orders || []).filter(
-            (o: OrderSummary) => o.status !== "closed" && o.status !== "canceled"// 🔥 remove fechados antes de detalhar
-          )
-
-          const pagination = data.pagination
-
-          console.log(`📦 Página ${page} retornou ${pageOrders.length} pedidos válidos`)
-
-          allOrders.push(...pageOrders)
-          if (pagination && page >= pagination.total_pages) break
-
-          page++
-          await new Promise((r) => setTimeout(r, 250)) // leve pausa
-        }
+        console.log(`🧮 ${activeOrders.length} pedidos ativos para detalhar`)
 
         const detailedOrders: PanelOrder[] = []
 
-        for (const order of allOrders) {
-          const detailRes = await fetch(
-            `${import.meta.env.VITE_CARDAPIO_API}/api/partner/v1/orders/${order.id}`,
-            { headers: { "X-API-KEY": import.meta.env.VITE_CARDAPIO_TOKEN! } }
-          )
-          if (!detailRes.ok) continue
-          const detail: OrderDetail = await detailRes.json()
+        // 🚀 Faz as requisições de detalhes em paralelo, mas com controle de carga
+        for (const order of activeOrders) {
+          try {
+            const detailRes = await fetch(
+              `${import.meta.env.VITE_CARDAPIO_API}/api/partner/v1/orders/${order.id}`,
+              { headers: { "X-API-KEY": import.meta.env.VITE_CARDAPIO_TOKEN! } }
+            )
 
-          const status = convertStatus(detail.status)
-          const scheduled = detail.schedule?.scheduled_date_time_start
-            ? new Date(detail.schedule.scheduled_date_time_start).toLocaleDateString("pt-BR")
-            : null
-          const created = new Date(detail.created_at).toLocaleDateString("pt-BR")
+            if (!detailRes.ok) continue
+            const detail: OrderDetail = await detailRes.json()
 
-          const isTargetDate =
-            (scheduled && scheduled === targetDate) ||
-            (!scheduled && created === targetDate)
+            const status = convertStatus(detail.status)
+            const scheduled = detail.schedule?.scheduled_date_time_start
+              ? new Date(detail.schedule.scheduled_date_time_start).toLocaleDateString("pt-BR")
+              : null
+            const created = new Date(detail.created_at).toLocaleDateString("pt-BR")
 
-          const isActiveStatus =
-            status === "Aguardando" ||
-            status === "Em Produção" ||
-            status === "Agendado"
+            const items = detail.items.map((i) => {
+              const prod = catalog.get(i.item_id)
+              return {
+                id: i.item_id,
+                name: i.name,
+                image:
+                  prod?.image?.thumbnail_url ||
+                  "https://placehold.co/200x200/1e1e1e/aaa?text=Sem+Imagem",
+                quantity: i.quantity,
+              }
+            })
 
-          if (!isTargetDate || !isActiveStatus) continue
-
-          const items = detail.items.map((i) => {
-            const prod = catalog.get(i.item_id)
-            return {
-              id: i.item_id,
-              name: i.name,
+            detailedOrders.push({
+              id: detail.display_id,
               image:
-                prod?.image?.thumbnail_url ||
-                "https://placehold.co/200x200/1e1e1e/aaa?text=Sem+Imagem",
-              quantity: i.quantity,
-            }
-          })
-
-          detailedOrders.push({
-            id: detail.display_id,
-            image:
-              items[0]?.image ||
-              "https://placehold.co/200x200?text=Sem+Imagem",
-            date: created,
-            time: new Date(detail.created_at).toLocaleTimeString("pt-BR", {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-            status,
-            itemCount: items.length,
-            customerName: detail.customer?.name || "—",
-            scheduledDate: scheduled || undefined,
-            items,
-          })
+                items[0]?.image ||
+                "https://placehold.co/200x200?text=Sem+Imagem",
+              date: created,
+              time: new Date(detail.created_at).toLocaleTimeString("pt-BR", {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+              status,
+              itemCount: items.length,
+              customerName: detail.customer?.name || "—",
+              scheduledDate: scheduled || undefined,
+              items,
+            })
+          } catch (err) {
+            console.warn("⚠️ Erro ao buscar detalhes do pedido", order.id, err)
+          }
         }
 
+        // 🧩 Ordena por data/hora
         detailedOrders.sort((a, b) => {
           const [aDateStr, bDateStr] = [a.scheduledDate || a.date, b.scheduledDate || b.date]
           const [aDay, aMonth, aYear] = aDateStr.split("/").map(Number)
@@ -136,6 +99,7 @@ export function useOrders(customDate?: string) {
           return aDate.getTime() - bDate.getTime()
         })
 
+        console.log(`✅ Total final: ${detailedOrders.length} pedidos ativos`)
         setOrders(detailedOrders)
       } catch (err) {
         console.error("❌ Erro no fetchOrders:", err)
@@ -146,7 +110,7 @@ export function useOrders(customDate?: string) {
     }
 
     fetchOrders()
-    const interval = setInterval(fetchOrders, 600_000)
+    const interval = setInterval(fetchOrders, 600_000) // a cada 10 minutos
     return () => clearInterval(interval)
   }, [catalog, customDate])
 
@@ -160,9 +124,11 @@ function convertStatus(apiStatus: string): PanelOrder["status"] {
     case "pending_online_payment":
       return "Aguardando"
     case "confirmed":
-    case "ready":
-    case "released":
       return "Em Produção"
+    case "ready":
+      return "Esperando Retirada"
+    case "released":
+      return "Saiu para Entrega"
     case "closed":
       return "Finalizado"
     case "scheduled_confirmed":

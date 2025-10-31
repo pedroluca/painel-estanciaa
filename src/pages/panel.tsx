@@ -5,11 +5,7 @@ import { useOrders } from "../hooks/useOrders"
 import { Maximize2, Minimize2 } from "lucide-react"
 
 export function Panel() {
-  const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().slice(0, 10) // formato YYYY-MM-DD
-  )
-
-  const { orders, loading, error } = useOrders(selectedDate)
+  const { orders, loading } = useOrders()
   const [selected, setSelected] = useState<Order | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
@@ -25,8 +21,8 @@ export function Panel() {
 
   if (!orders.length && loading)
     return <div className="text-gray-400 text-center mt-10">Carregando pedidos...</div>
-  if (error)
-    return <div className="text-red-400 text-center mt-10">Erro: {error}</div>
+  // if (error)
+  //   return <div className="text-red-400 text-center mt-10">Erro: {error}</div>
 
   const morning = orders.filter((o) => parseInt(o.time.split(":")[0]) < 12)
   const afternoon = orders.filter((o) => parseInt(o.time.split(":")[0]) >= 12)
@@ -49,23 +45,9 @@ export function Panel() {
       
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row items-center justify-between w-full max-w-7xl mb-10">
-        <input
-          type="date"
-          value={selectedDate}
-          onChange={(e) => setSelectedDate(e.target.value)}
-          className="bg-[#1e1e1e] text-white border border-gray-600 rounded-lg px-4 py-2 text-sm cursor-pointer"
-        />
-        
         <h1 className="text-3xl font-semibold text-center sm:text-left mb-4 sm:mb-0">
           Floricultura Estância-A - Painel de Produção
         </h1>
-
-        <input
-          type="date"
-          value={selectedDate}
-          onChange={(e) => setSelectedDate(e.target.value)}
-          className="invisible px-4 py-2 text-sm cursor-pointer"
-        />
       </div>
 
       {/* Linhas de pedidos */}
@@ -89,6 +71,9 @@ export function Panel() {
                   <OrderCard {...o} size="large" />
                 </div>
               ))}
+              {list.length === 0 && (
+                <div className="text-gray-500 italic">Nenhum pedido nesta seção.</div>
+              )}
             </div>
           </div>
         </div>
