@@ -33,7 +33,7 @@ export function Panel() {
   ]
 
   return (
-    <div className="h-screen bg-[#111] text-white flex flex-col items-center py-10 px-6 relative">
+    <div className="h-screen bg-[#111] text-white flex flex-col items-center px-6 relative">
       {/* Botão de Fullscreen */}
       <button
         onClick={handleFullscreen}
@@ -44,7 +44,7 @@ export function Panel() {
       </button>
       
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row items-center justify-between w-full max-w-7xl mb-10">
+      <div className="flex flex-col sm:flex-row items-center justify-center h-[10%] w-full">
         <h1 className="text-3xl font-semibold text-center sm:text-left mb-4 sm:mb-0">
           Floricultura Estância-A - Painel de Produção
         </h1>
@@ -52,7 +52,7 @@ export function Panel() {
 
       {/* Linhas de pedidos */}
       {sections.map(({ title, list }) => (
-        <div key={title} className="w-full mb-5">
+        <div key={title} className="w-full h-[45%]">
           <h2 className="text-xl font-medium text-gray-300 mb-4 flex items-center gap-2 pl-1">
             {title}
           </h2>

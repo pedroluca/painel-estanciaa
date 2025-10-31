@@ -13,7 +13,7 @@ export function OrderDetailsModal({ order, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-      <div className="bg-[#1c1c1c] rounded-2xl shadow-2xl p-6 w-full max-w-6xl relative">
+      <div className="bg-[#1c1c1c] rounded-2xl shadow-2xl p-6 w-[80%] max-w-6xl relative">
         <button
           onClick={onClose}
           className="absolute top-3 right-3 text-gray-400 hover:text-white"
