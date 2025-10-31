@@ -13,7 +13,7 @@ export function OrderDetailsModal({ order, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-      <div className="bg-[#1c1c1c] rounded-2xl shadow-2xl p-6 w-full max-w-lg relative">
+      <div className="bg-[#1c1c1c] rounded-2xl shadow-2xl p-6 w-full max-w-6xl relative">
         <button
           onClick={onClose}
           className="absolute top-3 right-3 text-gray-400 hover:text-white"
@@ -41,7 +41,7 @@ export function OrderDetailsModal({ order, onClose }: Props) {
           <span className="text-gray-200 font-medium">{status}</span>
         </p>
 
-        <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+        <div className="max-h-[60vh] overflow-y-auto pr-2 grid grid-cols-2 gap-2">
           {items.map((item) => (
             <div
               key={item.id}
@@ -50,8 +50,9 @@ export function OrderDetailsModal({ order, onClose }: Props) {
               <img
                 src={item.image}
                 alt={item.name}
-                className="w-20 h-20 object-cover rounded-lg"
+                className="w-48 h-4w-48 object-cover rounded-xl"
               />
+
               <div className="flex-1">
                 <h3 className="text-white font-medium">{item.name}</h3>
                 <p className="text-gray-400 text-sm">
