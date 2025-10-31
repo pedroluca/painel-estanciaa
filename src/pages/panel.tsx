@@ -23,7 +23,7 @@ export function Panel() {
     setIsFullscreen((v) => !v)
   }
 
-  if (loading)
+  if (!orders.length && loading)
     return <div className="text-gray-400 text-center mt-10">Carregando pedidos...</div>
   if (error)
     return <div className="text-red-400 text-center mt-10">Erro: {error}</div>
@@ -46,7 +46,6 @@ export function Panel() {
       >
         {isFullscreen ? <Minimize2 size={24} /> : <Maximize2 size={24} />}
       </button>
-      <></>
       
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row items-center justify-between w-full max-w-7xl mb-10">
@@ -54,7 +53,7 @@ export function Panel() {
           type="date"
           value={selectedDate}
           onChange={(e) => setSelectedDate(e.target.value)}
-          className="invisible px-4 py-2 text-sm cursor-pointer"
+          className="bg-[#1e1e1e] text-white border border-gray-600 rounded-lg px-4 py-2 text-sm cursor-pointer"
         />
         
         <h1 className="text-3xl font-semibold text-center sm:text-left mb-4 sm:mb-0">
@@ -65,7 +64,7 @@ export function Panel() {
           type="date"
           value={selectedDate}
           onChange={(e) => setSelectedDate(e.target.value)}
-          className="bg-[#1e1e1e] text-white border border-gray-600 rounded-lg px-4 py-2 text-sm cursor-pointer"
+          className="invisible px-4 py-2 text-sm cursor-pointer"
         />
       </div>
 
@@ -96,6 +95,14 @@ export function Panel() {
       ))}
 
       <OrderDetailsModal order={selected} onClose={() => setSelected(null)} />
+      {loading && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-10 w-10 border-4 border-t-transparent border-white mx-auto mb-3"></div>
+            <p className="text-gray-200 text-lg font-medium">Atualizando pedidos...</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
