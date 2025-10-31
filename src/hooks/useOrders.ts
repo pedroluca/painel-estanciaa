@@ -3,7 +3,7 @@ import type { OrderDetail, OrderSummary } from "../types/orders"
 import { useCatalog } from "./useCatalog"
 import type { Order as PanelOrder } from "../components/order-card"
 
-export function useOrders() {
+export function useOrders(customDate?: string) { // 👈 aceita data opcional (YYYY-MM-DD)
   const [orders, setOrders] = useState<PanelOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -18,7 +18,18 @@ export function useOrders() {
         if (!res.ok) throw new Error(`Erro ${res.status}`)
         const ordersList: OrderSummary[] = await res.json()
 
-        const today = new Date().toLocaleDateString("pt-BR")
+        // 🧠 Se foi passada uma data customizada, usa ela, senão usa a de hoje
+        let targetDate: string
+
+        if (customDate) {
+          // ✅ Corrige o fuso manualmente (cria a data local sem deslocar UTC)
+          const [year, month, day] = customDate.split("-").map(Number)
+          const localDate = new Date(year, month - 1, day)
+          targetDate = localDate.toLocaleDateString("pt-BR")
+        } else {
+          targetDate = new Date().toLocaleDateString("pt-BR")
+        }
+
         const detailedOrders: PanelOrder[] = []
 
         for (const order of ordersList) {
@@ -36,14 +47,14 @@ export function useOrders() {
             : null
           const created = new Date(detail.created_at).toLocaleDateString("pt-BR")
 
-          const isToday =
-            (scheduled && scheduled === today) ||
-            (!scheduled && created === today)
+          const isTargetDate =
+            (scheduled && scheduled === targetDate) ||
+            (!scheduled && created === targetDate)
 
           const isActiveStatus =
             status === "Aguardando" || status === "Em Produção" || status === "Agendado"
 
-          if (!isToday || !isActiveStatus) continue
+          if (!isTargetDate || !isActiveStatus) continue
 
           // --- Itens com imagens ---
           const items = detail.items.map((i) => {
@@ -74,6 +85,24 @@ export function useOrders() {
           })
         }
 
+        // 🧾 Ordenação apenas pelo horário, considerando data agendada ou criada
+        detailedOrders.sort((a, b) => {
+          // Pega a data base (agendada ou criada)
+          const [aDateStr, bDateStr] = [a.scheduledDate || a.date, b.scheduledDate || b.date]
+          const [aDay, aMonth, aYear] = aDateStr.split("/").map(Number)
+          const [bDay, bMonth, bYear] = bDateStr.split("/").map(Number)
+
+          // Pega hora e minuto
+          const [aHour, aMin] = a.time.split(":").map(Number)
+          const [bHour, bMin] = b.time.split(":").map(Number)
+
+          // Cria objetos Date válidos (no fuso local)
+          const aDate = new Date(aYear, aMonth - 1, aDay, aHour, aMin)
+          const bDate = new Date(bYear, bMonth - 1, bDay, bHour, bMin)
+
+          return aDate.getTime() - bDate.getTime()
+        })
+
         setOrders(detailedOrders)
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err))
@@ -83,7 +112,7 @@ export function useOrders() {
     }
 
     fetchOrders()
-  }, [catalog])
+  }, [catalog, customDate]) // 👈 refaz busca quando mudar data
 
   return { orders, loading, error }
 }
