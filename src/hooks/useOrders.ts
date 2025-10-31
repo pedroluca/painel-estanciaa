@@ -142,7 +142,7 @@ export function useOrders(customDate?: string) {
     }
 
     fetchOrders()
-    const interval = setInterval(fetchOrders, 600_000)
+    const interval = setInterval(fetchOrders, 30_000)
     return () => clearInterval(interval)
   }, [catalog, customDate])
 
