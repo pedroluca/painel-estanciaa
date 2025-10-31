@@ -2,6 +2,7 @@ import { useState } from "react"
 import { OrderCard, type Order } from "../components/order-card"
 import { OrderDetailsModal } from "../components/order-details-modal"
 import { useOrders } from "../hooks/useOrders"
+import { Maximize2, Minimize2 } from "lucide-react"
 
 export function Panel() {
   const [selectedDate, setSelectedDate] = useState(
@@ -10,6 +11,17 @@ export function Panel() {
 
   const { orders, loading, error } = useOrders(selectedDate)
   const [selected, setSelected] = useState<Order | null>(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  // Função para alternar o modo fullscreen
+  const handleFullscreen = () => {
+    if (!isFullscreen) {
+      document.documentElement.requestFullscreen()
+    } else {
+      document.exitFullscreen()
+    }
+    setIsFullscreen((v) => !v)
+  }
 
   if (loading)
     return <div className="text-gray-400 text-center mt-10">Carregando pedidos...</div>
@@ -25,9 +37,26 @@ export function Panel() {
   ]
 
   return (
-    <div className="h-screen bg-[#111] text-white flex flex-col items-center py-10 px-6">
+    <div className="h-screen bg-[#111] text-white flex flex-col items-center py-10 px-6 relative">
+      {/* Botão de Fullscreen */}
+      <button
+        onClick={handleFullscreen}
+        className="absolute top-6 right-6 z-50 bg-[#222] hover:bg-[#333] border border-gray-700 rounded-full p-3 shadow-lg transition-colors"
+        title={isFullscreen ? "Sair do Fullscreen" : "Tela cheia"}
+      >
+        {isFullscreen ? <Minimize2 size={24} /> : <Maximize2 size={24} />}
+      </button>
+      <></>
+      
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row items-center justify-between w-full max-w-6xl mb-10">
+      <div className="flex flex-col sm:flex-row items-center justify-between w-full max-w-7xl mb-10">
+        <input
+          type="date"
+          value={selectedDate}
+          onChange={(e) => setSelectedDate(e.target.value)}
+          className="invisible px-4 py-2 text-sm cursor-pointer"
+        />
+        
         <h1 className="text-3xl font-semibold text-center sm:text-left mb-4 sm:mb-0">
           Floricultura Estância-A - Painel de Produção
         </h1>
